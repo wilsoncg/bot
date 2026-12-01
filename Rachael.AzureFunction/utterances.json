@@ -1,0 +1,107 @@
+[
+  {
+    "text": "When were you created?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Incept",
+    "entities": []
+  },
+  {
+    "text": "When is your inception date?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Incept",
+    "entities": []
+  },
+  {
+    "text": "When did you come online?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Incept",
+    "entities": []
+  },
+  {
+    "text": "How old are you?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Incept",
+    "entities": []
+  },
+  {
+    "text": "When were you first activated?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Incept",
+    "entities": []
+  },
+  {
+    "text": "What model are you?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Model",
+    "entities": []
+  },
+  {
+    "text": "What device are you running on?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Model",
+    "entities": []
+  },
+  {
+    "text": "What hardware are you?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Model",
+    "entities": []
+  },
+  {
+    "text": "Are you a Nexus 7?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Model",
+    "entities": []
+  },
+  {
+    "text": "Tell me about your model.",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Model",
+    "entities": []
+  },
+  {
+    "text": "Who created you?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Creator",
+    "entities": []
+  },
+  {
+    "text": "Who made you?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Creator",
+    "entities": []
+  },
+  {
+    "text": "Who is your creator?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Creator",
+    "entities": []
+  },
+  {
+    "text": "Who is your father?",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Creator",
+    "entities": []
+  },
+  {
+    "text": "Tell me about your creator.",
+    "language": "en-us",
+    "dataset": "Train",
+    "intent": "About.Creator",
+    "entities": []
+  }
+]
