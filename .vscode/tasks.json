@@ -31,7 +31,8 @@
             },
             "problemMatcher": "$msCompile",
             "options": {
-                "cwd": "${workspaceFolder}/Rachael.AzureFunction"
+                "cwd": "${workspaceFolder}/Rachael.AzureFunction",
+                "env": { "DOTNET_ROLL_FORWARD": "Major" }
             }
         },
         {
