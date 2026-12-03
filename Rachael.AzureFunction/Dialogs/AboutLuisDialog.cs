@@ -1,54 +1,118 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-
-using Rachael.AzureFunction.Attributes;
-using Microsoft.Bot.Builder.Dialogs;
-using Microsoft.Bot.Builder;
-using Microsoft.Bot.Schema;
-using Bot.Builder.Community.Dialogs.Luis;
-using Bot.Builder.Community.Dialogs.Luis.Models;
-using Microsoft.Extensions.Configuration;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
-using TextJsonSerializer = System.Text.Json.JsonSerializer;
-using System.IO;
-using Newtonsoft.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using AdaptiveCards;
 using AdaptiveCards.Templating;
+using Azure;
+using Azure.AI.Language.Conversations;
+using Azure.Core;
+using Microsoft.Bot.Builder;
+using Microsoft.Bot.Builder.Dialogs;
+using Microsoft.Bot.Schema;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using TextJsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace Rachael.AzureFunction.Dialogs
 {
-    public class AboutLuisDialog : LuisDialog<object>
+    public class AboutCluDialog : ComponentDialog
     {
         readonly IHttpClientFactory _factory;
+        readonly ConversationAnalysisClient _cluClient;
+        readonly string _projectName;
+        readonly string _deploymentName;
 
-        public AboutLuisDialog(IHttpClientFactory factory, IConfiguration config)
-            : base(
-                  nameof(AboutLuisDialog), 
-                  new List<ILuisService>() { GetLuisService(config) }.ToArray())
+        public AboutCluDialog(IHttpClientFactory factory, IConfiguration config)
+            : base(nameof(AboutCluDialog))
         {
             _factory = factory;
+
+            _cluClient = new ConversationAnalysisClient(
+                new Uri(config["Clu:Endpoint"]),
+                new AzureKeyCredential(config["Clu:Key"]));
+
+            _projectName = config["Clu:ProjectName"];
+            _deploymentName = config["Clu:DeploymentName"];
+
+            AddDialog(new WaterfallDialog("main", new WaterfallStep[]
+            {
+                RecognizeAndRespondAsync
+            }));
+
+            InitialDialogId = "main";
+
         }
 
-        static ILuisService GetLuisService(IConfiguration configuration)
+        private async Task<DialogTurnResult> RecognizeAndRespondAsync(
+            WaterfallStepContext stepContext,
+            CancellationToken cancellationToken)
         {
-            if (configuration == null)
+            var data = new
             {
-                throw new ArgumentNullException(nameof(configuration));
+                kind = "Conversation",
+                analysisInput = new
+                {
+                    conversationItem = new
+                    {
+                        id = "1",
+                        participantId = "1",
+                        text = stepContext.Context?.Activity?.Text ?? ""
+                    }
+                },
+                parameters = new
+                {
+                    projectName = _projectName,
+                    deploymentName = _deploymentName,
+                    stringIndexType = "Utf16CodeUnit"
+                }
+            };
+
+            var response = await _cluClient.AnalyzeConversationAsync(
+                RequestContent.Create(data));
+
+            using var result = JsonDocument.Parse(response.ContentStream);
+
+            var intent = result.RootElement
+                .GetProperty("result")
+                .GetProperty("prediction")
+                .GetProperty("topIntent")
+                .GetString();
+
+            switch (intent)
+            {
+                case "About.Incept":
+                    await AboutIncept(stepContext.Context);
+                    break;
+
+                case "About.Model":
+                    await AboutModel(stepContext.Context);
+                    break;
+
+                case "About.Creator":
+                    await AboutCreator(stepContext.Context);
+                    break;
+
+                case "Fun.Brexit":
+                    await FunBrexit(stepContext.Context);
+                    break;
+
+                default:
+                    await None(stepContext.Context);
+                    break;
             }
 
-            var luisModel = new RachaelLuisModelAttribute(configuration);
-            return new LuisService(luisModel);
+            return await stepContext.EndDialogAsync();
         }
 
-        [LuisIntent("")]
-        public async Task<DialogTurnResult> None(DialogContext context, LuisResult result)
+        private async Task None(ITurnContext context)
         {
             var intro = $"I'm Rachael.";
-            await context.Context.SendActivityAsync(intro);
+            await context.SendActivityAsync(intro);
 
             var animationCard = new AnimationCard
             {
@@ -62,29 +126,23 @@ namespace Rachael.AzureFunction.Dialogs
             };
             var gif = MessageFactory.Attachment(new List<Attachment>());
             gif.Attachments.Add(animationCard.ToAttachment());
-            await context.Context.SendActivityAsync(gif);
-            return new DialogTurnResult(DialogTurnStatus.Complete);
+            await context.SendActivityAsync(gif);
         }
 
-        [LuisIntent("About.Incept")]
-        public async Task<DialogTurnResult> AboutIncept(DialogContext context, LuisResult result)
+        private async Task AboutIncept(ITurnContext context)
         {
-            await context.Context.SendActivityAsync($"My incept date is May 26th 2017.");
-            return new DialogTurnResult(DialogTurnStatus.Complete);
+            await context.SendActivityAsync($"My incept date is May 26th 2017.");
         }
 
-        [LuisIntent("About.Model")]
-        public async Task<DialogTurnResult> AboutModel(DialogContext context, LuisResult result)
+        public async Task AboutModel(ITurnContext context)
         {
-            await context.Context.SendActivityAsync($"I'm a Nexus 7, N7FAA52318. More human than human.");
-            return new DialogTurnResult(DialogTurnStatus.Complete);
+            await context.SendActivityAsync($"I'm a Nexus 7, N7FAA52318. More human than human.");
         }
 
-        [LuisIntent("About.Creator")]
-        public async Task<DialogTurnResult> AboutCreator(DialogContext context, LuisResult result)
+        public async Task AboutCreator(ITurnContext context)
         {
             var creator = "I was created by Eldon Tyrell.";
-            await context.Context.SendActivityAsync(creator);
+            await context.SendActivityAsync(creator);
             var createrHeroCard = new HeroCard
             {
                 Title = "Dr. Eldon Tyrell",
@@ -99,12 +157,10 @@ namespace Rachael.AzureFunction.Dialogs
             };
             var createrInfo = MessageFactory.Attachment(new List<Attachment>());
             createrInfo.Attachments.Add(createrHeroCard.ToAttachment());
-            await context.Context.SendActivityAsync(createrInfo);
-            return new DialogTurnResult(DialogTurnStatus.Complete);
+            await context.SendActivityAsync(createrInfo);
         }
 
-        [LuisIntent("Fun.Brexit")]
-        public async Task<DialogTurnResult> FunBrexit(DialogContext context, LuisResult result)
+        public async Task FunBrexit(ITurnContext context)
         {
             var transitionEnd = new DateTime(2020, 12, 31, 23, 59, 59);
             var untilEnd = transitionEnd.Subtract(DateTime.UtcNow);
@@ -116,8 +172,6 @@ namespace Rachael.AzureFunction.Dialogs
             var politics = $"I find politics is a waste of CPU cycles. {howLong}.";
             
             var t = new Tweet(_factory);
-            // var r = t.GetUserIdsForUsernames(new[] { "ByDonkeys", "BorisJohnson_MP" })
-            //     .Select(x => x);
 
             var users = await t.GetUserIdsForUsernames(new[] { "ByDonkeys", "BorisJohnson_MP" });
             var recentTweets = users.Select(async userId => { 
@@ -131,7 +185,7 @@ namespace Rachael.AzureFunction.Dialogs
             // IEnumerable<string>[] = IEnumerable<Task<IEnumerable<string>>>
             var recent = (await Task.WhenAll(recentTweets)).SelectMany(x => x);
             if (!recent.Any())
-                return new DialogTurnResult(DialogTurnStatus.Complete);
+                return;
 
             var tweets = 
                 (await Task.WhenAll(recent.Select(t.GetByTweetId)))
@@ -140,23 +194,21 @@ namespace Rachael.AzureFunction.Dialogs
                 .Select(x => MessageFactory.Attachment(x))
                 .ToArray();
 
-            await context.Context.SendActivitiesAsync(
+            await context.SendActivitiesAsync(
                 new Activity[] {
                     MessageFactory.Text(politics),
                     MessageFactory.Text("Here are some tweets you might find interesting:")
                 });
-            await context.Context.SendActivitiesAsync(tweets);
-
-            return new DialogTurnResult(DialogTurnStatus.Complete);
+            await context.SendActivitiesAsync(tweets);
         }
 
-        Attachment RenderTweetAsCard(DialogContext context, Tweet tweet)
+        Attachment RenderTweetAsCard(ITurnContext context, Tweet tweet)
         {
-            if(context.Context.Activity.From.Id.ToLower().CompareTo("forcehero") == 0)
+            if(context.Activity.From.Id.ToLower().CompareTo("forcehero") == 0)
                 return RenderTweetAsHeroCard(tweet).ToAttachment();
 
-            if((context.Context.Activity.ChannelId.ToLower().CompareTo("emulator") == 0) ||
-                (context.Context.Activity.ChannelId.ToLower().CompareTo("webchat") == 0))
+            if((context.Activity.ChannelId.ToLower().CompareTo("emulator") == 0) ||
+                (context.Activity.ChannelId.ToLower().CompareTo("webchat") == 0))
             {
                 return RenderTweetAsAdaptiveCard(tweet);
             }
@@ -358,7 +410,7 @@ namespace Rachael.AzureFunction.Dialogs
         {
             var cardResourcePath = $"Rachael.AzureFunction.Cards.twitter-adaptive-card-schema-1.2.json";
 
-            using (var stream = typeof(Rachael.AzureFunction.Dialogs.AboutLuisDialog).Assembly.GetManifestResourceStream(cardResourcePath))
+            using (var stream = typeof(Rachael.AzureFunction.Dialogs.AboutCluDialog).Assembly.GetManifestResourceStream(cardResourcePath))
             {
                 using (var reader = new StreamReader(stream))
                 {
@@ -373,15 +425,6 @@ namespace Rachael.AzureFunction.Dialogs
                     };
                 }
             }
-        }
-
-        protected override async Task<DialogTurnResult> OnContinueDialogAsync(
-            DialogContext innerDc, 
-            CancellationToken cancellationToken = default)
-        {
-            var childResult = await innerDc.ContinueDialogAsync(cancellationToken);
-            var result = childResult.Result as DialogTurnResult;
-            return await base.OnContinueDialogAsync(innerDc, cancellationToken);
         }
     }
 }

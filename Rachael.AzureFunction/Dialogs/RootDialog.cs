@@ -10,8 +10,8 @@ namespace Rachael.AzureFunction.Dialogs
     {
         public RootDialog(IHttpClientFactory factory, IConfiguration config) : base(nameof(RootDialog))
         {
-            AddDialog(new AboutLuisDialog(factory, config));
-            InitialDialogId = nameof(AboutLuisDialog);
+            AddDialog(new AboutCluDialog(factory, config));
+            InitialDialogId = nameof(AboutCluDialog);
         }
     }
 }
