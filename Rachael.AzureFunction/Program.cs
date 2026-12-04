@@ -2,10 +2,6 @@ using Microsoft.Azure.Functions.Worker;
 using Microsoft.Bot.Builder;
 using Microsoft.Bot.Builder.BotFramework;
 using Microsoft.Bot.Connector.Authentication;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Rachael.AzureFunction;
 using Rachael.AzureFunction.Adapters;
 
 var host = new HostBuilder()

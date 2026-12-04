@@ -1,17 +1,18 @@
-using System;
-using System.Linq;
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
-using Microsoft.Extensions.Logging;
-
-using System.Net.Http.Headers;
-using System.Text;
 
 namespace Rachael.AzureFunction;
 
+/// <summary>
+/// Anonymous function which allows web chat frontend (on www.wilsoncg.net/bot)
+/// to obtain a short-lived Direct Line token without exposing the 
+/// permanent DirectLineSecret in browser-side JavaScript.
+/// </summary>
 public class TokenTrigger
 {
     private readonly IHttpClientFactory _factory;
@@ -43,7 +44,7 @@ public class TokenTrigger
             "post", 
             Route = null)]
         HttpRequest req, 
-        CancellationToken hostCancellationToken)
+        CancellationToken cancellationToken)
     {
         _log.LogInformation("Token function triggered.");
         try
@@ -59,12 +60,12 @@ public class TokenTrigger
                     Encoding.UTF8,
                     "application/json");
             
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, cancellationToken);
 
             if(!response.IsSuccessStatusCode)
                 return new StatusCodeResult((int)HttpStatusCode.InternalServerError);
             
-            var body = await response.Content.ReadAsStringAsync();
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
             var directLineToken =
                 JsonSerializer.Deserialize<DirectLineToken>(body) ?? new DirectLineToken();
             var mappedWithUserId = new { 

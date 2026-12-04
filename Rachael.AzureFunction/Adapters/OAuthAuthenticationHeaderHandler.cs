@@ -1,7 +1,5 @@
-using System.Collections.Specialized;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Rachael.AzureFunction.Adapters
@@ -22,7 +20,7 @@ namespace Rachael.AzureFunction.Adapters
             _hash = new HMACSHA1(new ASCIIEncoding().GetBytes(key));
         }
 
-        public string OAuthHeader(Uri url, string method, IDictionary<string, string> formBody = null)
+        public string OAuthHeader(Uri url, string method, IDictionary<string, string> formBody)
         {
             var collectedParams = new[] {
                 new { key = "oauth_consumer_key", value = _config["TwitterOAuthConsumerKey"] ?? "" },
@@ -36,7 +34,7 @@ namespace Rachael.AzureFunction.Adapters
             .Concat(
                 QueryHelpers.ParseQuery(url.Query)
                 .ToDictionary(x => x.Key, x => x.Value.ToString()))
-            .Concat(formBody == null ? new Dictionary<string, string>() : formBody)
+            .Concat(formBody ?? new Dictionary<string, string>())
             .ToDictionary(x => x.Key, y => y.Value);
             var sig = Generate(url.AbsoluteUri, method, collectedParams);
             collectedParams.Add("oauth_signature", sig);
@@ -76,12 +74,12 @@ namespace Rachael.AzureFunction.Adapters
     
             var body = 
                 request.Content is not null
-                    ? await request.Content.ReadAsStreamAsync()
+                    ? await request.Content.ReadAsStreamAsync(cancellationToken)
                     : new MemoryStream();
 
             var reader = new FormReader(body);
             var formData = 
-                (await reader.ReadFormAsync())
+                (await reader.ReadFormAsync(cancellationToken))
                 .ToDictionary(
                     x => x.Key,
                     x => x.Value.ToString());
