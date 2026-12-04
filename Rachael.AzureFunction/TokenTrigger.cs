@@ -16,11 +16,16 @@ public class TokenTrigger
 {
     private readonly IHttpClientFactory _factory;
     private readonly string _secret;
+    private readonly ILogger<TokenTrigger> _log;
 
-    public TokenTrigger(IHttpClientFactory factory, IConfiguration config)
+    public TokenTrigger(
+        IHttpClientFactory factory, 
+        IConfiguration config,
+        ILogger<TokenTrigger> log)
     {
         _factory = factory;
         _secret = config["DirectLineSecret"] ?? string.Empty;
+        _log = log;
     }
 
     class DirectLineToken
@@ -37,11 +42,10 @@ public class TokenTrigger
             "get", 
             "post", 
             Route = null)]
-        HttpRequestMessage req, 
-        ILogger log,
+        HttpRequest req, 
         CancellationToken hostCancellationToken)
     {
-        log.LogInformation("Token function triggered.");
+        _log.LogInformation("Token function triggered.");
         try
         {
             var client = _factory.CreateClient("BotFramework");
@@ -73,7 +77,7 @@ public class TokenTrigger
         }
         catch (Exception ex)
         {
-            log.LogError(ex.ToString());
+            _log.LogError(ex.ToString());
             return new StatusCodeResult((int)HttpStatusCode.InternalServerError);
         }
     }

@@ -24,15 +24,17 @@ public class MessagesTrigger
     readonly BotFrameworkAdapter _botAdapter;
     readonly IHttpClientFactory _factory;
     readonly IConfiguration _config;
+    readonly ILogger<MessagesTrigger> _log;
 
     public MessagesTrigger(
         IHttpClientFactory factory, 
         IConfiguration config,
-        ICredentialProvider credentialProvider,
+        ILogger<MessagesTrigger> log,
         BotFrameworkAdapter adapter)
     {
         _factory = factory;
         _config = config;
+        _log = log;
         _botAdapter = adapter;
     }
 
@@ -43,15 +45,14 @@ public class MessagesTrigger
             "get", 
             "post", 
             Route = null)]
-        HttpRequestMessage req, 
-        ILogger log,
+        HttpRequest req, 
         CancellationToken hostCancellationToken)
     {
-        log.LogInformation("Messages function triggered.");
-        if(req.Content is null)
+        _log.LogInformation("Messages function triggered.");
+        if(req.Body is null)
             return new StatusCodeResult(StatusCodes.Status202Accepted);
         
-        var jsonContent = await req.Content.ReadAsStringAsync();
+        var jsonContent = await new StreamReader(req.Body).ReadToEndAsync();
 
         var authHeader = 
             String.Join(' ',
@@ -62,15 +63,16 @@ public class MessagesTrigger
             );
         var activity = 
             JsonSerializer.Deserialize<Activity>(jsonContent) ?? new Activity();
-        log.LogInformation($"ChannelId: {activity.ChannelId}");
+        _log.LogInformation($"ChannelId: {activity.ChannelId}");
         try
         {
             var response = await _botAdapter.ProcessActivityAsync(authHeader, activity, BotLogic, hostCancellationToken);
         }
         catch (Exception ex)
         {
-            log.LogError(ex.ToString());
-                return new StatusCodeResult(StatusCodes.Status500InternalServerError);            }
+            _log.LogError(ex.ToString());
+                return new StatusCodeResult(StatusCodes.Status500InternalServerError);            
+        }
         
         return new StatusCodeResult(StatusCodes.Status202Accepted);
     }
