@@ -53,7 +53,7 @@ public class MessagesTrigger
             return new StatusCodeResult(StatusCodes.Status202Accepted);
         
         var jsonContent = await new StreamReader(req.Body).ReadToEndAsync();
-
+        
         var authHeader = 
             String.Join(' ',
                 req.Headers
@@ -62,8 +62,14 @@ public class MessagesTrigger
                 .SelectMany(x => x)
             );
         var activity = 
-            JsonSerializer.Deserialize<Activity>(jsonContent) ?? new Activity();
-        _log.LogInformation($"ChannelId: {activity.ChannelId}");
+            JsonSerializer.Deserialize<Activity>(
+                jsonContent, 
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                }) ?? new Activity();
+    
+        _log.LogInformation($"ChannelId: {activity?.ChannelId}");
         try
         {
             var response = await _botAdapter.ProcessActivityAsync(authHeader, activity, BotLogic, hostCancellationToken);
