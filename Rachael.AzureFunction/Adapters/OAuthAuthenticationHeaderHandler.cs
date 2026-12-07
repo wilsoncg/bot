@@ -20,7 +20,10 @@ namespace Rachael.AzureFunction.Adapters
             _hash = new HMACSHA1(new ASCIIEncoding().GetBytes(key));
         }
 
-        public string OAuthHeader(Uri url, string method, IDictionary<string, string> formBody)
+        public string OAuthHeader(
+            Uri url, 
+            string method, 
+            IDictionary<string, string>? formBody = null)
         {
             var collectedParams = new[] {
                 new { key = "oauth_consumer_key", value = _config["TwitterOAuthConsumerKey"] ?? "" },
@@ -58,7 +61,7 @@ namespace Rachael.AzureFunction.Adapters
             return Convert.ToBase64String(_hash.ComputeHash(new ASCIIEncoding().GetBytes(baseSig)));
         }
 
-        string Header(IDictionary<string, string> data)
+        public string Header(IDictionary<string, string> data)
         {
             return "OAuth " +
                 string.Join(",",
