@@ -67,7 +67,10 @@ public class TokenTrigger
             
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             var directLineToken =
-                JsonSerializer.Deserialize<DirectLineToken>(body) ?? new DirectLineToken();
+                JsonSerializer.Deserialize<DirectLineToken>(body, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                }) ?? new DirectLineToken();
             var mappedWithUserId = new { 
                 conversationId = directLineToken.ConversationId, 
                 token = directLineToken.Token,
