@@ -1,29 +1,22 @@
-﻿using Microsoft.Bot.Builder;
-using Microsoft.Bot.Builder.Dialogs;
-using Microsoft.Bot.Schema;
-using System.Threading;
-using System.Threading.Tasks;
+﻿namespace Microsoft.Bot.Builder.Dialogs;
 
-namespace Microsoft.Bot.Builder.Dialogs
+public static class DialogExtensions
 {
-    public static class DialogExtensions
+    public static async Task Run(
+        this Dialog dialog,
+        ITurnContext turnContext,
+        IStatePropertyAccessor<DialogState> accessor,
+        CancellationToken cancellationToken)
     {
-        public static async Task Run(
-            this Dialog dialog,
-            ITurnContext turnContext,
-            IStatePropertyAccessor<DialogState> accessor,
-            CancellationToken cancellationToken)
+        var dialogSet = new DialogSet(accessor);
+        dialogSet.Add(dialog);
+
+        var dialogContext = await dialogSet.CreateContextAsync(turnContext, cancellationToken);
+
+        var results = await dialogContext.ContinueDialogAsync(cancellationToken);
+        if (results.Status == DialogTurnStatus.Empty)
         {
-            var dialogSet = new DialogSet(accessor);
-            dialogSet.Add(dialog);
-
-            var dialogContext = await dialogSet.CreateContextAsync(turnContext, cancellationToken);
-
-            var results = await dialogContext.ContinueDialogAsync(cancellationToken);
-            if (results.Status == DialogTurnStatus.Empty)
-            {
-                await dialogContext.BeginDialogAsync(dialog.Id, null, cancellationToken);
-            }
+            await dialogContext.BeginDialogAsync(dialog.Id, null, cancellationToken);
         }
     }
 }

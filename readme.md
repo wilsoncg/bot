@@ -3,19 +3,28 @@
 ![Rachael](rachael-icon.png)
 
 ## Features:
-* .NET Core [3.1](https://dotnet.microsoft.com/download/dotnet-core/3.1)
+* .NET Core [10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/overview)
+  * LTS till [Nov 2028](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core#lifecycle)
 * Running on a consumption model as an Azure serverless function **[v3.x](https://docs.microsoft.com/en-us/azure/azure-functions/functions-versions)**
-* Connected to the [LUIS](https://eu.luis.ai) language understanding service **[v2.0](https://docs.microsoft.com/en-us/azure/cognitive-services/luis/luis-migration-api-v3)**
+* Connected to the [CLU](https://learn.microsoft.com/en-us/azure/ai-services/language-service/conversational-language-understanding/overview) language understanding service running in **[Microsoft Foundry](https://ai.azure.com/?view=foundry)**
 * Bot Framework SDK **[v4](https://github.com/microsoft/botframework-sdk)**
+* Azure functions **[v4](https://learn.microsoft.com/en-us/azure/azure-functions/)**
 * Connected to twitter API **[v2](https://developer.twitter.com/en/docs/twitter-api/early-access)**
 * Custom OAuth [ASP.NET DelegatingHandler](https://docs.microsoft.com/en-us/aspnet/web-api/overview/advanced/http-message-handlers)
 * Uses Adaptive cards **[v1.2](https://adaptivecards.io/designer/)** for web chat
 
 ## To build & Run:
 
-* Using [Azure Functions Core Tools v3](https://github.com/Azure/azure-functions-core-tools)
+* Azurite
 ```
-$ func host start --csharp
+docker pull mcr.microsoft.com/azure-storage/azurite
+docker run -p 10000:10000 -p 10001:10001 -p 10002:10002 mcr.microsoft.com/azure-storage/azurite
+```
+
+* Using [Azure Functions Core Tools v4](https://github.com/Azure/azure-functions-core-tools)
+```
+cd .\Rachael.AzureFunction\
+func host start --csharp
 ```
 * Install `ms-azuretools.vscode-azurefunctions` vscode extension. Then `F5` for Debugging in VSCode.
 
@@ -57,7 +66,7 @@ Adaptive cards are only supported in certain channels. We therefore render tweet
 ## Portal links:
 
 * Microsoft applications: https://apps.dev.microsoft.com
-* LUIS applications: https://eu.luis.ai/applications/
+* Foundry: https://ai.azure.com/?view=foundry
 * Bot framework: https://dev.botframework.com/bots
 * Resources viewer: https://resources.azure.com
 
