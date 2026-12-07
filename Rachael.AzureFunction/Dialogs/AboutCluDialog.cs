@@ -79,7 +79,7 @@ public class AboutCluDialog : ComponentDialog
             RequestContent.Create(data));
         
         if(stepContext.Context == null || response.ContentStream == null)
-            return await stepContext.EndDialogAsync(cancellationToken);
+            return await stepContext.EndDialogAsync(cancellationToken: cancellationToken);
 
         using var result = JsonDocument.Parse(response.ContentStream);
 
@@ -112,7 +112,7 @@ public class AboutCluDialog : ComponentDialog
                 break;
         }
 
-        return await stepContext.EndDialogAsync(cancellationToken);
+        return await stepContext.EndDialogAsync(cancellationToken: cancellationToken);
     }
 
     private async Task None(ITurnContext context)
